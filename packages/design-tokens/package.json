@@ -1,0 +1,29 @@
+{
+  "name": "@visual-agent/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monochrome design tokens for Visual Agent UI surfaces",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./css": "./src/tokens.css"
+  },
+  "files": ["dist", "src/tokens.css"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "node -e \"process.exit(0)\"",
+    "clean": "rimraf dist"
+  },
+  "devDependencies": {
+    "@visual-agent/tsconfig": "workspace:*",
+    "rimraf": "6.0.1",
+    "typescript": "5.8.3"
+  }
+}

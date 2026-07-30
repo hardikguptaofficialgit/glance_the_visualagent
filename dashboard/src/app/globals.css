@@ -1,0 +1,21 @@
+@import '@visual-agent/design-tokens/css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  background: #000000;
+  color: #ffffff;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--va-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-radius: 0;
+}

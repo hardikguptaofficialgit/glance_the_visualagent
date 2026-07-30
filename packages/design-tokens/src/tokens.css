@@ -1,0 +1,20 @@
+:root {
+  --va-bg: #000000;
+  --va-fg: #ffffff;
+  --va-muted: #a3a3a3;
+  --va-subtle: #737373;
+  --va-line: #262626;
+  --va-fill: #111111;
+  --va-fill-hover: #1a1a1a;
+  --va-danger-fg: #e5e5e5;
+  --va-radius: 0px;
+  --va-space-1: 4px;
+  --va-space-2: 8px;
+  --va-space-3: 12px;
+  --va-space-4: 16px;
+  --va-space-5: 24px;
+  --va-space-6: 32px;
+  --va-space-7: 48px;
+  --va-font-sans: "IBM Plex Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --va-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

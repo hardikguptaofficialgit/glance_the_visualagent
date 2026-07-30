@@ -1,0 +1,36 @@
+{
+  "name": "@visual-agent/dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Visual Agent dashboard — timeline, search, insights",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "clean": "rimraf .next"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.71.1",
+    "@visual-agent/design-tokens": "workspace:*",
+    "@visual-agent/event-schema": "workspace:*",
+    "@visual-agent/protocol": "workspace:*",
+    "next": "15.2.4",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.14",
+    "@types/react": "19.0.12",
+    "@types/react-dom": "19.0.4",
+    "@visual-agent/tsconfig": "workspace:*",
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.3",
+    "rimraf": "6.0.1",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.3",
+    "vitest": "3.1.1"
+  }
+}
