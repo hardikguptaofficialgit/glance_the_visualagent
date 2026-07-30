@@ -3,52 +3,65 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Visual Agent Settings</title>
+    <title>Glance Settings</title>
     <link rel="stylesheet" href="/src/ui/options.css" />
   </head>
   <body>
     <main class="page">
+      <div class="atmosphere" aria-hidden="true"></div>
+
       <header class="hero">
-        <h1>Visual Agent</h1>
-        <p>Configure observation, privacy, and sync.</p>
+        <p class="eyebrow">Glance</p>
+        <h1>Settings</h1>
+        <p class="lede">Tune observation, privacy exclusions, and where events sync.</p>
       </header>
 
       <form id="settings-form" class="form">
-        <label class="field">
-          <span>API base URL</span>
-          <input id="api-base-url" name="apiBaseUrl" type="url" required />
-        </label>
+        <section class="panel">
+          <h2>Connection</h2>
+          <label class="field">
+            <span>API base URL</span>
+            <input id="api-base-url" name="apiBaseUrl" type="url" required />
+          </label>
+          <label class="field">
+            <span>Capture quality</span>
+            <select id="capture-quality" name="captureQuality">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+        </section>
 
-        <label class="field">
-          <span>Capture quality</span>
-          <select id="capture-quality" name="captureQuality">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
-        </label>
+        <section class="panel">
+          <h2>Privacy</h2>
+          <label class="field">
+            <span>Excluded hosts (one per line, supports *.domain.com)</span>
+            <textarea id="excluded-hosts" rows="8" spellcheck="false"></textarea>
+          </label>
+          <label class="switch-row">
+            <span class="switch-copy">
+              <span class="switch-title">Allow incognito</span>
+              <span class="switch-desc">Also requires Chrome extension permission</span>
+            </span>
+            <input id="allow-incognito" class="switch" type="checkbox" />
+          </label>
+        </section>
 
-        <label class="field">
-          <span>Excluded hosts (one per line, supports *.domain.com)</span>
-          <textarea id="excluded-hosts" rows="8" spellcheck="false"></textarea>
-        </label>
-
-        <fieldset class="flags">
-          <legend>Feature flags</legend>
-          <label><input id="flag-observation" type="checkbox" /> Observation</label>
-          <label><input id="flag-capture" type="checkbox" /> Screen capture</label>
-          <label><input id="flag-ai" type="checkbox" /> AI inference sync</label>
-          <label><input id="flag-clipboard" type="checkbox" /> Clipboard signals</label>
-          <label><input id="flag-network" type="checkbox" /> Network timing</label>
-        </fieldset>
-
-        <label class="toggle">
-          <input id="allow-incognito" type="checkbox" />
-          <span>Allow monitoring in incognito (also requires Chrome permission)</span>
-        </label>
+        <section class="panel">
+          <h2>Features</h2>
+          <div class="flags">
+            <label class="flag"><input id="flag-observation" type="checkbox" /> Observation</label>
+            <label class="flag"><input id="flag-capture" type="checkbox" /> Screen capture</label>
+            <label class="flag"><input id="flag-ai" type="checkbox" /> AI inference sync</label>
+            <label class="flag"><input id="flag-clipboard" type="checkbox" /> Clipboard signals</label>
+            <label class="flag"><input id="flag-network" type="checkbox" /> Network timing</label>
+          </div>
+        </section>
 
         <div class="actions">
-          <button type="submit" class="btn primary">Save</button>
+          <button type="submit" class="btn primary">Save settings</button>
+          <a class="link" href="http://localhost:3001" target="_blank" rel="noreferrer">Open timeline</a>
           <p id="save-status" class="save-status" role="status"></p>
         </div>
       </form>

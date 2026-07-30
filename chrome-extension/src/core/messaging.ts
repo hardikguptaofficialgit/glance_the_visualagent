@@ -30,5 +30,14 @@ export type RuntimeMessage = z.infer<typeof RuntimeMessageSchema>;
 export async function sendRuntimeMessage<TResponse>(
   message: RuntimeMessage,
 ): Promise<TResponse> {
-  return chrome.runtime.sendMessage(message) as Promise<TResponse>;
+  try {
+    return (await chrome.runtime.sendMessage(message)) as TResponse;
+  } catch (error: unknown) {
+    const text = error instanceof Error ? error.message : String(error);
+    // Happens right after reload / before the service worker wakes up.
+    if (text.includes('Receiving end does not exist') || text.includes('Extension context invalidated')) {
+      return { ok: false, error: text } as TResponse;
+    }
+    throw error;
+  }
 }

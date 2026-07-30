@@ -1,17 +1,17 @@
 import type { ManifestV3Export } from './manifest.types';
 
 /**
- * Chrome Manifest V3 for Visual Agent.
+ * Chrome Manifest V3 for Glance.
  * Permissions are least-privilege for observation + optional tab capture.
  */
 export const manifest = {
   manifest_version: 3,
-  name: 'Visual Agent',
+  name: 'Glance',
   version: '0.1.0',
-  description: 'Semantic browser activity understanding - privacy-first Visual AI agent.',
+  description: 'See what you were doing in the browser — privacy-first activity timeline.',
   minimum_chrome_version: '116',
   action: {
-    default_title: 'Visual Agent',
+    default_title: 'Glance',
     default_popup: 'popup.html',
     default_icon: {
       '16': 'icons/icon-16.png',

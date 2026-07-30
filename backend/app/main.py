@@ -28,18 +28,21 @@ def create_app() -> FastAPI:
 
     settings = get_settings()
     application = FastAPI(
-        title="Visual Agent API",
+        title="Glance API",
         version=__version__,
         lifespan=lifespan,
     )
     application.add_middleware(GZipMiddleware, minimum_size=1024)
-    application.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    cors_kwargs: dict[str, object] = {
+        "allow_origins": settings.cors_origins,
+        "allow_credentials": True,
+        "allow_methods": ["*"],
+        "allow_headers": ["*"],
+    }
+    # Local dashboards often mix localhost and 127.0.0.1; accept both in local env.
+    if settings.app_env == "local":
+        cors_kwargs["allow_origin_regex"] = r"http://(localhost|127\.0\.0\.1):\d+"
+    application.add_middleware(CORSMiddleware, **cors_kwargs)
     application.include_router(api_router)
     return application
 

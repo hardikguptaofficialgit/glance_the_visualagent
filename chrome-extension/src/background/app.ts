@@ -19,6 +19,36 @@ interface BackgroundEvents {
 
 const FLUSH_ALARM = 'visual-agent.flush';
 
+function inferLocalHintFromPage(
+  url: string,
+  title: string,
+): ObservationFrame['localHints'] {
+  try {
+    const host = new URL(url).hostname;
+    if (host.includes('github.com') && url.includes('/pull/')) {
+      return { likelyActivity: 'reviewing_pull_request', confidence: 0.55 };
+    }
+    if (host.includes('stackoverflow.com')) {
+      return { likelyActivity: 'searching_stack_overflow', confidence: 0.5 };
+    }
+    if (host.includes('leetcode.com')) {
+      return { likelyActivity: 'solving_leetcode', confidence: 0.5 };
+    }
+    if (host.includes('figma.com')) {
+      return { likelyActivity: 'designing_in_figma', confidence: 0.5 };
+    }
+    if (host.includes('docs.google.com')) {
+      return { likelyActivity: 'writing_report', confidence: 0.45 };
+    }
+  } catch {
+    /* ignore */
+  }
+  if (title.trim()) {
+    return { likelyActivity: 'navigating', confidence: 0.35 };
+  }
+  return { likelyActivity: 'navigating', confidence: 0.3 };
+}
+
 function inferCaptureTrigger(frame: ObservationFrame): CaptureTrigger | null {
   const kinds = new Set(frame.signals.map((s) => s.kind));
   if (kinds.has('navigation')) return 'url_change';
@@ -36,6 +66,7 @@ export class BackgroundApp {
   readonly health = new HealthMonitor(this.config, this.queue);
   readonly ingest = new IngestClient(async () => (await this.config.get()).apiBaseUrl);
   readonly captures = new TabCaptureService();
+  private readonly lastNavByTab = new Map<number, { url: string; at: number }>();
 
   async start(): Promise<void> {
     await this.config.get();
@@ -59,6 +90,14 @@ export class BackgroundApp {
       }
     });
 
+    // OpenOwl-style reliability: observe navigations from the service worker so
+    // activity still flows even when a content script failed to inject.
+    chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+      if (changeInfo.status === 'complete') {
+        void this.observeTabNavigation(tabId, tab);
+      }
+    });
+
     chrome.runtime.onInstalled.addListener(() => {
       void this.sessions.rotate();
     });
@@ -68,6 +107,68 @@ export class BackgroundApp {
     });
 
     await this.flushQueue();
+  }
+
+  /**
+   * Creates a navigation observation from tab metadata (no content-script needed).
+   */
+  private async observeTabNavigation(
+    tabId: number,
+    tab: chrome.tabs.Tab,
+  ): Promise<void> {
+    const cfg = await this.config.get();
+    if (!cfg.consentGranted || !cfg.monitoringEnabled || !cfg.featureFlags.observation) {
+      return;
+    }
+    const url = tab.url ?? '';
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      return;
+    }
+
+    let origin = '';
+    let hostname = '';
+    try {
+      const parsed = new URL(url);
+      origin = parsed.origin;
+      hostname = parsed.hostname;
+    } catch {
+      return;
+    }
+    if (isHostExcluded(hostname, cfg.excludedHostPatterns)) {
+      return;
+    }
+
+    const nowMs = Date.now();
+    const previous = this.lastNavByTab.get(tabId);
+    if (previous && previous.url === url && nowMs - previous.at < 2_500) {
+      return;
+    }
+    this.lastNavByTab.set(tabId, { url, at: nowMs });
+
+    const now = new Date(nowMs).toISOString();
+    const title = (tab.title ?? hostname).slice(0, 2048);
+    const page = { url, title, origin };
+    const frame: ObservationFrame = {
+      id: `obs_${crypto.randomUUID()}`,
+      observedAt: now,
+      tabId,
+      page,
+      signals: [
+        {
+          id: `sig_${crypto.randomUUID()}`,
+          kind: 'navigation',
+          occurredAt: now,
+          tabId,
+          page,
+          data: { source: 'tabs.onUpdated', transition: 'complete' },
+        },
+      ],
+      localHints: inferLocalHintFromPage(url, title),
+    };
+
+    await this.ingestObservation(frame, {
+      tab: { id: tabId, windowId: tab.windowId },
+    } as chrome.runtime.MessageSender);
   }
 
   private async handleMessage(

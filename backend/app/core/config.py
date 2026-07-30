@@ -21,7 +21,12 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, alias="API_PORT")
     api_public_url: str = Field(default="http://localhost:8000", alias="API_PUBLIC_URL")
     cors_origins: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3000"],
+        default_factory=lambda: [
+            "http://localhost:3000",
+            "http://localhost:3001",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:3001",
+        ],
         alias="CORS_ORIGINS",
     )
 
@@ -53,7 +58,17 @@ class Settings(BaseSettings):
     @classmethod
     def parse_cors(cls, value: object) -> object:
         if isinstance(value, str):
-            return [part.strip() for part in value.split(",") if part.strip()]
+            stripped = value.strip()
+            if stripped.startswith("["):
+                import json
+
+                try:
+                    parsed = json.loads(stripped)
+                    if isinstance(parsed, list):
+                        return parsed
+                except json.JSONDecodeError:
+                    pass
+            return [part.strip().strip('"').strip("'") for part in stripped.split(",") if part.strip()]
         return value
 
 

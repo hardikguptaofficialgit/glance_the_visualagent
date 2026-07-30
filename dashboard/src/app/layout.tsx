@@ -19,8 +19,8 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Visual Agent',
-  description: 'Semantic browser activity timeline and insights',
+  title: 'Glance',
+  description: 'Your browsing activity, at a glance',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

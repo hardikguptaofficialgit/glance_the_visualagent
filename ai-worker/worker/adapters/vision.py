@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any
 from urllib.parse import urlparse
@@ -11,6 +12,8 @@ import httpx
 
 from worker.pipeline.ports import ObservationInput, OcrResult, VisionProvider, VisionResult
 from worker.settings import WorkerSettings
+
+logger = logging.getLogger(__name__)
 
 ACTIVITY_TYPES = {
     "started_coding",
@@ -153,13 +156,17 @@ class GroqVisionProvider(VisionProvider):
 
     async def infer(self, observation: ObservationInput, ocr: OcrResult) -> VisionResult:
         if not self._settings.groq_api_key:
+            logger.warning("groq_api_key_missing_using_fallback")
             return await self._fallback.infer(observation, ocr)
 
+        # Current ingest is text-heavy; use the text model for reliable JSON classification.
+        model = self._settings.groq_text_model
         system = (
             "You classify browser activity into a single semantic event. "
             "Respond with ONLY compact JSON keys: "
             "activity_type, title, summary, confidence, entities. "
-            f"activity_type must be one of: {sorted(ACTIVITY_TYPES)}."
+            f"activity_type must be one of: {sorted(ACTIVITY_TYPES)}. "
+            "Write a specific title and a one-sentence summary grounded in the page."
         )
         user = {
             "page_url": observation.page_url,
@@ -169,7 +176,7 @@ class GroqVisionProvider(VisionProvider):
             "signal_kinds": [s.get("kind") for s in observation.signals][:40],
         }
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=45.0) as client:
                 response = await client.post(
                     f"{self._settings.groq_base_url.rstrip('/')}/chat/completions",
                     headers={
@@ -177,7 +184,7 @@ class GroqVisionProvider(VisionProvider):
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": self._settings.groq_vision_model,
+                        "model": model,
                         "temperature": 0.1,
                         "response_format": {"type": "json_object"},
                         "messages": [
@@ -186,7 +193,13 @@ class GroqVisionProvider(VisionProvider):
                         ],
                     },
                 )
-                response.raise_for_status()
+                if response.status_code >= 400:
+                    logger.error(
+                        "groq_http_error status=%s body=%s",
+                        response.status_code,
+                        response.text[:500],
+                    )
+                    response.raise_for_status()
                 data = response.json()
                 content = data["choices"][0]["message"]["content"]
                 parsed = _parse_json_object(content)
@@ -200,9 +213,10 @@ class GroqVisionProvider(VisionProvider):
                     confidence=float(parsed.get("confidence", 0.5)),
                     entities=list(parsed.get("entities") or []),
                     provider="groq",
-                    model=self._settings.groq_vision_model,
+                    model=model,
                 )
-        except (httpx.HTTPError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+        except (httpx.HTTPError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            logger.exception("groq_inference_failed falling_back_to_heuristic: %s", exc)
             return await self._fallback.infer(observation, ocr)
 
 

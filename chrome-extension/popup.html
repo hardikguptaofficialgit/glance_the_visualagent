@@ -3,41 +3,63 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Visual Agent</title>
+    <title>Glance</title>
     <link rel="stylesheet" href="/src/ui/popup.css" />
   </head>
   <body>
     <main class="shell">
+      <div class="glow" aria-hidden="true"></div>
+
       <header class="header">
-        <h1 class="brand">Visual Agent</h1>
-        <p class="subtitle">Semantic browser observation</p>
+        <div class="brand-row">
+          <span class="mark" aria-hidden="true"></span>
+          <div>
+            <h1 class="brand">Glance</h1>
+            <p class="subtitle">Your browsing, at a glance</p>
+          </div>
+        </div>
+        <div id="status-pill" class="pill pill-idle" title="Connection status">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span id="health-status">idle</span>
+        </div>
       </header>
 
-      <section class="status" aria-live="polite">
-        <div class="row">
-          <span class="label">Status</span>
-          <span id="health-status" class="value">-</span>
+      <section class="metrics" aria-live="polite">
+        <div class="metric">
+          <span class="metric-label">Queue</span>
+          <span id="queue-depth" class="metric-value">0</span>
         </div>
-        <div class="row">
-          <span class="label">Queue</span>
-          <span id="queue-depth" class="value">-</span>
+        <div class="metric">
+          <span class="metric-label">Sync</span>
+          <span id="sync-label" class="metric-value subtle">ready</span>
         </div>
       </section>
 
+      <p id="hint" class="hint">Turn on consent, then browse any https site.</p>
+
       <section class="controls">
-        <label class="toggle">
-          <input id="consent-toggle" type="checkbox" />
-          <span>Consent to monitor</span>
+        <label class="switch-row">
+          <span class="switch-copy">
+            <span class="switch-title">Consent</span>
+            <span class="switch-desc">Allow Glance to observe this browser</span>
+          </span>
+          <input id="consent-toggle" class="switch" type="checkbox" />
         </label>
-        <label class="toggle">
-          <input id="monitor-toggle" type="checkbox" />
-          <span>Monitoring enabled</span>
+        <label class="switch-row">
+          <span class="switch-copy">
+            <span class="switch-title">Monitoring</span>
+            <span class="switch-desc">Capture activity while you browse</span>
+          </span>
+          <input id="monitor-toggle" class="switch" type="checkbox" />
         </label>
       </section>
 
       <footer class="footer">
-        <button id="flush-btn" type="button" class="btn">Flush queue</button>
-        <a class="link" href="options.html" target="_blank" rel="noreferrer">Settings</a>
+        <button id="flush-btn" type="button" class="btn primary">Flush queue</button>
+        <div class="footer-links">
+          <a class="link" href="http://localhost:3001" target="_blank" rel="noreferrer">Timeline</a>
+          <a class="link" href="options.html" target="_blank" rel="noreferrer">Settings</a>
+        </div>
       </footer>
     </main>
     <script type="module" src="/src/popup/main.ts"></script>

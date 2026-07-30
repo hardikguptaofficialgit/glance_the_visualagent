@@ -7,6 +7,8 @@ export interface TimelineEvent {
   endedAt?: string;
   confidence: number;
   pageUrl?: string;
+  providerName?: string;
+  providerModel?: string;
 }
 
 interface EventsApiResponse {
@@ -19,10 +21,12 @@ interface EventsApiResponse {
     endedAt?: string;
     confidence: number;
     pageUrl?: string;
+    providerName?: string;
+    providerModel?: string;
   }>;
 }
 
-const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://127.0.0.1:8000';
+export const API_BASE = process.env['NEXT_PUBLIC_API_URL'] ?? 'http://127.0.0.1:8000';
 const TOKEN_KEY = 'va.accessToken';
 
 /**
@@ -84,6 +88,64 @@ export async function fetchSemanticEvents(): Promise<TimelineEvent[]> {
   return mapEvents((await response.json()) as EventsApiResponse);
 }
 
+/**
+ * Sends a sample observation so users can verify the pipeline without the extension.
+ */
+export async function sendSampleObservation(): Promise<string> {
+  const obsId = `obs_sample_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`;
+  const now = new Date().toISOString();
+  const payload = {
+    protocolVersion: '1.0.0',
+    messageId: `msg_${obsId}`,
+    idempotencyKey: `idem_${obsId}`,
+    producedAt: now,
+    deviceId: 'dashboard_sample',
+    sessionId: 'ses_dashboard_sample',
+    payload: {
+      frames: [
+        {
+          id: obsId,
+          observedAt: now,
+          tabId: 1,
+          page: {
+            url: 'https://github.com/glance-app/demo/pull/1',
+            title: 'Add live timeline demo · Pull Request #1 · glance-app/demo',
+            origin: 'https://github.com',
+          },
+          signals: [
+            {
+              id: `sig_${obsId}`,
+              kind: 'navigation',
+              occurredAt: now,
+              tabId: 1,
+              page: {
+                url: 'https://github.com/glance-app/demo/pull/1',
+                title: 'Add live timeline demo · Pull Request #1 · glance-app/demo',
+                origin: 'https://github.com',
+              },
+              data: { source: 'dashboard_sample' },
+            },
+          ],
+          localHints: { likelyActivity: 'reviewing_pull_request', confidence: 0.6 },
+        },
+      ],
+    },
+  };
+
+  const response = await fetch(`${API_BASE}/v1/events/ingest`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(`sample_ingest_failed:${response.status}`);
+  }
+  return obsId;
+}
+
 function mapEvents(body: EventsApiResponse): TimelineEvent[] {
   return body.items.map((item) => ({
     id: item.id,
@@ -94,5 +156,7 @@ function mapEvents(body: EventsApiResponse): TimelineEvent[] {
     ...(item.endedAt !== undefined ? { endedAt: item.endedAt } : {}),
     confidence: item.confidence,
     ...(item.pageUrl !== undefined ? { pageUrl: item.pageUrl } : {}),
+    ...(item.providerName !== undefined ? { providerName: item.providerName } : {}),
+    ...(item.providerModel !== undefined ? { providerModel: item.providerModel } : {}),
   }));
 }
