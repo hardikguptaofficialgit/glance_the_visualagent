@@ -4,28 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Glance Settings</title>
+    <link rel="stylesheet" href="/src/ui/tokens.css" />
     <link rel="stylesheet" href="/src/ui/options.css" />
   </head>
   <body>
     <main class="page">
-      <div class="atmosphere" aria-hidden="true"></div>
-
       <header class="hero">
         <p class="eyebrow">Glance</p>
         <h1>Settings</h1>
-        <p class="lede">Tune observation, privacy exclusions, and where events sync.</p>
+        <p class="lede">Configure sync, privacy exclusions, and feature flags.</p>
       </header>
 
       <form id="settings-form" class="form">
-        <section class="panel">
-          <h2>Connection</h2>
-          <label class="field">
+        <section class="g-card panel">
+          <h2 class="g-section-title">Connection</h2>
+          <label class="g-field">
             <span>API base URL</span>
-            <input id="api-base-url" name="apiBaseUrl" type="url" required />
+            <input id="api-base-url" class="g-input" name="apiBaseUrl" type="url" required />
           </label>
-          <label class="field">
+          <label class="g-field">
             <span>Capture quality</span>
-            <select id="capture-quality" name="captureQuality">
+            <select id="capture-quality" class="g-select" name="captureQuality">
               <option value="low">Low</option>
               <option value="medium">Medium</option>
               <option value="high">High</option>
@@ -33,35 +32,50 @@
           </label>
         </section>
 
-        <section class="panel">
-          <h2>Privacy</h2>
-          <label class="field">
+        <section class="g-card panel">
+          <h2 class="g-section-title">Privacy</h2>
+          <label class="g-field">
             <span>Excluded hosts (one per line, supports *.domain.com)</span>
-            <textarea id="excluded-hosts" rows="8" spellcheck="false"></textarea>
+            <textarea id="excluded-hosts" class="g-textarea" rows="8" spellcheck="false"></textarea>
           </label>
-          <label class="switch-row">
-            <span class="switch-copy">
-              <span class="switch-title">Allow incognito</span>
-              <span class="switch-desc">Also requires Chrome extension permission</span>
+          <label class="g-switch-row">
+            <span class="g-switch-copy">
+              <span class="g-switch-title">Allow incognito</span>
+              <span class="g-switch-desc">Also requires Chrome extension permission</span>
             </span>
-            <input id="allow-incognito" class="switch" type="checkbox" />
+            <input id="allow-incognito" class="g-switch" type="checkbox" />
           </label>
         </section>
 
-        <section class="panel">
-          <h2>Features</h2>
+        <section class="g-card panel">
+          <h2 class="g-section-title">Features</h2>
           <div class="flags">
-            <label class="flag"><input id="flag-observation" type="checkbox" /> Observation</label>
-            <label class="flag"><input id="flag-capture" type="checkbox" /> Screen capture</label>
-            <label class="flag"><input id="flag-ai" type="checkbox" /> AI inference sync</label>
-            <label class="flag"><input id="flag-clipboard" type="checkbox" /> Clipboard signals</label>
-            <label class="flag"><input id="flag-network" type="checkbox" /> Network timing</label>
+            <label class="flag">
+              <input id="flag-observation" type="checkbox" />
+              <span>Observation</span>
+            </label>
+            <label class="flag">
+              <input id="flag-capture" type="checkbox" />
+              <span>Screen capture</span>
+            </label>
+            <label class="flag">
+              <input id="flag-ai" type="checkbox" />
+              <span>AI inference sync</span>
+            </label>
+            <label class="flag">
+              <input id="flag-clipboard" type="checkbox" />
+              <span>Clipboard signals</span>
+            </label>
+            <label class="flag">
+              <input id="flag-network" type="checkbox" />
+              <span>Network timing</span>
+            </label>
           </div>
         </section>
 
         <div class="actions">
-          <button type="submit" class="btn primary">Save settings</button>
-          <a class="link" href="http://localhost:3001" target="_blank" rel="noreferrer">Open timeline</a>
+          <button type="submit" class="g-btn g-btn-primary">Save settings</button>
+          <a class="g-link" href="http://localhost:3001" target="_blank" rel="noreferrer">Open timeline</a>
           <p id="save-status" class="save-status" role="status"></p>
         </div>
       </form>

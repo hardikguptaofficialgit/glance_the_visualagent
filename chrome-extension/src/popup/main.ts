@@ -12,21 +12,19 @@ interface ConfigResponse {
   config?: ExtensionConfig;
 }
 
-function setPill(status: string): void {
-  const pill = document.getElementById('status-pill');
+function setChip(status: string): void {
+  const chip = document.getElementById('status-pill');
   const label = document.getElementById('health-status');
-  if (!pill || !label) return;
+  if (!chip || !label) return;
 
-  pill.classList.remove('pill-idle', 'pill-healthy', 'pill-degraded', 'pill-unhealthy');
+  chip.classList.remove('g-chip-healthy', 'g-chip-degraded', 'g-chip-unhealthy');
   const normalized = status.toLowerCase();
   if (normalized === 'healthy') {
-    pill.classList.add('pill-healthy');
+    chip.classList.add('g-chip-healthy');
   } else if (normalized === 'unhealthy') {
-    pill.classList.add('pill-unhealthy');
+    chip.classList.add('g-chip-unhealthy');
   } else if (normalized === 'degraded') {
-    pill.classList.add('pill-degraded');
-  } else {
-    pill.classList.add('pill-idle');
+    chip.classList.add('g-chip-degraded');
   }
   label.textContent = normalized || 'idle';
 }
@@ -45,7 +43,7 @@ async function refresh(): Promise<void> {
   const flushBtn = document.getElementById('flush-btn');
 
   if (healthRes.health) {
-    setPill(healthRes.health.status);
+    setChip(healthRes.health.status);
   }
   if (queueEl && healthRes.health) {
     queueEl.textContent = String(healthRes.health.queueDepth);
@@ -70,13 +68,13 @@ async function refresh(): Promise<void> {
   }
   if (hintEl && configRes.config) {
     if (!configRes.config.consentGranted) {
-      hintEl.textContent = 'Turn on consent, then browse any https site.';
+      hintEl.textContent = 'Enable consent, then browse any https page.';
     } else if (!configRes.config.monitoringEnabled) {
-      hintEl.textContent = 'Monitoring is off — turn it on to capture activity.';
+      hintEl.textContent = 'Monitoring is off. Turn it on to capture activity.';
     } else if ((healthRes.health?.queueDepth ?? 0) > 0) {
-      hintEl.textContent = 'Items waiting — click Flush queue or wait about a minute.';
+      hintEl.textContent = 'Queued items waiting. Flush now or wait about a minute.';
     } else {
-      hintEl.textContent = 'Listening. Browse a site, then open Timeline.';
+      hintEl.textContent = 'Listening. Open Timeline after you browse.';
     }
   }
 }
