@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visual Agent</title>
+    <link rel="stylesheet" href="/src/ui/popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <h1 class="brand">Visual Agent</h1>
+        <p class="subtitle">Semantic browser observation</p>
+      </header>
+
+      <section class="status" aria-live="polite">
+        <div class="row">
+          <span class="label">Status</span>
+          <span id="health-status" class="value">-</span>
+        </div>
+        <div class="row">
+          <span class="label">Queue</span>
+          <span id="queue-depth" class="value">-</span>
+        </div>
+      </section>
+
+      <section class="controls">
+        <label class="toggle">
+          <input id="consent-toggle" type="checkbox" />
+          <span>Consent to monitor</span>
+        </label>
+        <label class="toggle">
+          <input id="monitor-toggle" type="checkbox" />
+          <span>Monitoring enabled</span>
+        </label>
+      </section>
+
+      <footer class="footer">
+        <button id="flush-btn" type="button" class="btn">Flush queue</button>
+        <a class="link" href="options.html" target="_blank" rel="noreferrer">Settings</a>
+      </footer>
+    </main>
+    <script type="module" src="/src/popup/main.ts"></script>
+  </body>
+</html>
