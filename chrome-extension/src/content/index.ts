@@ -1,8 +1,14 @@
-import type { PageContext, Signal } from '@visual-agent/event-schema';
+import type { ObservationFrame, Signal } from '@visual-agent/event-schema';
 import { sendRuntimeMessage } from '../core/messaging';
 import { isSensitiveActiveElement } from '../privacy/masking';
+import { SignalFusionEngine } from '../observation/fusion-engine';
+import { createDefaultSources } from '../observation/sources';
 
-function pageContext(): PageContext {
+function createId(prefix: string): string {
+  return `${prefix}_${crypto.randomUUID()}`;
+}
+
+function pageContext() {
   return {
     url: location.href,
     title: document.title.slice(0, 2048),
@@ -10,49 +16,10 @@ function pageContext(): PageContext {
   };
 }
 
-function createSignalId(): string {
-  return `sig_${crypto.randomUUID()}`;
-}
-
-/**
- * Emits a fused observation frame for a single meaningful user action.
- * Full multi-source fusion lands in a subsequent milestone; this establishes
- * the content→background contract with privacy gates.
- */
-async function publishSignal(
-  kind: Signal['kind'],
-  data: Record<string, unknown>,
-): Promise<void> {
-  if (isSensitiveActiveElement()) {
-    return;
-  }
-
-  const page = pageContext();
-  const signal: Signal = {
-    id: createSignalId(),
-    kind,
-    occurredAt: new Date().toISOString(),
-    tabId: 0,
-    page,
-    data,
-  };
-
-  const frame = {
-    id: `obs_${crypto.randomUUID()}`,
-    observedAt: signal.occurredAt,
-    tabId: 0,
-    page,
-    signals: [signal],
-    localHints: inferLocalHint(page, kind),
-  };
-
-  await sendRuntimeMessage({ type: 'observation.ingest', frame });
-}
-
 function inferLocalHint(
-  page: PageContext,
-  kind: Signal['kind'],
-): { likelyActivity?: string; confidence?: number } | undefined {
+  page: ReturnType<typeof pageContext>,
+  signals: readonly Signal[],
+): ObservationFrame['localHints'] {
   const host = (() => {
     try {
       return new URL(page.url).hostname;
@@ -70,56 +37,43 @@ function inferLocalHint(
   if (host.includes('leetcode.com')) {
     return { likelyActivity: 'solving_leetcode', confidence: 0.5 };
   }
-  if (kind === 'navigation') {
+  if (host.includes('figma.com')) {
+    return { likelyActivity: 'designing_in_figma', confidence: 0.5 };
+  }
+  if (host.includes('docs.google.com')) {
+    return { likelyActivity: 'writing_report', confidence: 0.45 };
+  }
+  if (signals.some((s) => s.kind === 'navigation')) {
     return { likelyActivity: 'navigating', confidence: 0.35 };
   }
   return undefined;
 }
 
-let lastClickAt = 0;
-
-function onClick(event: MouseEvent): void {
-  const now = Date.now();
-  if (now - lastClickAt < 400) {
+async function publishFrame(frame: ObservationFrame): Promise<void> {
+  if (isSensitiveActiveElement()) {
     return;
   }
-  lastClickAt = now;
-  const target = event.target;
-  const tag =
-    target instanceof Element ? target.tagName.toLowerCase() : 'unknown';
-  void publishSignal('mouse', {
-    button: event.button,
-    targetTag: tag,
-    x: event.clientX,
-    y: event.clientY,
-  });
-}
-
-function onVisibility(): void {
-  void publishSignal('visibility', {
-    state: document.visibilityState,
-  });
-}
-
-let lastUrl = location.href;
-
-function onMaybeNavigation(): void {
-  if (location.href === lastUrl) {
-    return;
-  }
-  lastUrl = location.href;
-  void publishSignal('navigation', {
-    url: location.href,
-    title: document.title,
-  });
+  const hints = inferLocalHint(frame.page, frame.signals);
+  const enriched: ObservationFrame = hints ? { ...frame, localHints: hints } : frame;
+  await sendRuntimeMessage({ type: 'observation.ingest', frame: enriched });
 }
 
 function start(): void {
-  document.addEventListener('click', onClick, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', onVisibility);
-  window.addEventListener('popstate', onMaybeNavigation);
-  const navObserver = new MutationObserver(() => onMaybeNavigation());
-  navObserver.observe(document.documentElement, { childList: true, subtree: true });
+  const engine = new SignalFusionEngine({
+    maxSignalsPerFrame: 40,
+    flushWindowMs: 750,
+    createId: () => createId('obs'),
+    now: () => new Date(),
+    getPageContext: pageContext,
+    onFrame: (frame) => {
+      void publishFrame(frame);
+    },
+  });
+
+  for (const source of createDefaultSources()) {
+    engine.register(source);
+  }
+  engine.start();
 }
 
 start();

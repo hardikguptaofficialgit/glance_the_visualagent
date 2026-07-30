@@ -1,4 +1,4 @@
-import { ObservationFrameSchema } from '@visual-agent/event-schema';
+import { ObservationFrameSchema, type ObservationFrame } from '@visual-agent/event-schema';
 import { createEnvelope } from '@visual-agent/protocol';
 import { ConfigurationManager } from '../core/configuration-manager';
 import { EventBus } from '../core/event-bus';
@@ -9,6 +9,8 @@ import { ExtensionConfigSchema } from '../core/config-schema';
 import { OfflineQueue } from '../storage/offline-queue';
 import { IngestClient } from '../sync/ingest-client';
 import { isHostExcluded } from '../privacy/exclusions';
+import { TabCaptureService } from '../capture/tab-capture-service';
+import type { CaptureTrigger } from '@visual-agent/event-schema';
 
 interface BackgroundEvents {
   'queue.changed': { depth: number };
@@ -17,6 +19,15 @@ interface BackgroundEvents {
 
 const FLUSH_ALARM = 'visual-agent.flush';
 
+function inferCaptureTrigger(frame: ObservationFrame): CaptureTrigger | null {
+  const kinds = new Set(frame.signals.map((s) => s.kind));
+  if (kinds.has('navigation')) return 'url_change';
+  if (kinds.has('mouse')) return 'user_click';
+  if (kinds.has('dom_mutation')) return 'large_dom_change';
+  if (kinds.has('browser_idle')) return 'long_idle';
+  return null;
+}
+
 export class BackgroundApp {
   readonly bus = new EventBus<BackgroundEvents>();
   readonly config = new ConfigurationManager();
@@ -24,6 +35,7 @@ export class BackgroundApp {
   readonly queue = new OfflineQueue();
   readonly health = new HealthMonitor(this.config, this.queue);
   readonly ingest = new IngestClient(async () => (await this.config.get()).apiBaseUrl);
+  readonly captures = new TabCaptureService();
 
   async start(): Promise<void> {
     await this.config.get();
@@ -91,7 +103,7 @@ export class BackgroundApp {
         return { ok: true, config };
       }
       case 'observation.ingest':
-        return this.ingestObservation(message.frame, sender.tab?.id ?? 0);
+        return this.ingestObservation(message.frame, sender);
       case 'queue.flush':
         return { ok: true, result: await this.flushQueue() };
       default: {
@@ -101,13 +113,17 @@ export class BackgroundApp {
     }
   }
 
-  private async ingestObservation(rawFrame: unknown, tabId: number): Promise<unknown> {
+  private async ingestObservation(
+    rawFrame: unknown,
+    sender: chrome.runtime.MessageSender,
+  ): Promise<unknown> {
+    const tabId = sender.tab?.id ?? 0;
     const cfg = await this.config.get();
     if (!cfg.consentGranted || !cfg.monitoringEnabled || !cfg.featureFlags.observation) {
       return { ok: false, error: 'monitoring_disabled' };
     }
 
-    const frame = ObservationFrameSchema.parse({
+    let frame = ObservationFrameSchema.parse({
       ...(rawFrame as Record<string, unknown>),
       tabId,
       signals: Array.isArray((rawFrame as { signals?: unknown }).signals)
@@ -117,6 +133,7 @@ export class BackgroundApp {
           }))
         : [],
     });
+
     let hostname = '';
     try {
       hostname = new URL(frame.page.url).hostname;
@@ -125,6 +142,45 @@ export class BackgroundApp {
     }
     if (isHostExcluded(hostname, cfg.excludedHostPatterns)) {
       return { ok: false, error: 'site_excluded' };
+    }
+
+    const trigger = inferCaptureTrigger(frame);
+    if (trigger && cfg.featureFlags.screenCapture && tabId > 0) {
+      try {
+        const capture = await this.captures.capture({
+          trigger,
+          tabId,
+          ...(sender.tab?.windowId !== undefined ? { windowId: sender.tab.windowId } : {}),
+        });
+        if (
+          !capture.skipped &&
+          capture.captureId &&
+          capture.trigger &&
+          capture.perceptualHash &&
+          capture.width &&
+          capture.height &&
+          capture.mimeType &&
+          capture.byteLength !== undefined
+        ) {
+          frame = {
+            ...frame,
+            screenshot: {
+              captureId: capture.captureId,
+              trigger: capture.trigger,
+              capturedAt: new Date().toISOString(),
+              width: capture.width,
+              height: capture.height,
+              mimeType: capture.mimeType,
+              byteLength: capture.byteLength,
+              perceptualHash: capture.perceptualHash,
+            },
+          };
+          // Screenshot bytes stay local for now; upload pipeline attaches in sync milestone.
+          void capture.dataUrl;
+        }
+      } catch (error) {
+        console.warn('[VisualAgent] capture skipped', error);
+      }
     }
 
     const session = await this.sessions.touch(new Date(frame.observedAt));
@@ -140,7 +196,7 @@ export class BackgroundApp {
     await this.queue.enqueue({ id: frame.id, payload: envelope });
     this.bus.emit('queue.changed', { depth: await this.queue.depth() });
     void this.flushQueue();
-    return { ok: true, queued: true };
+    return { ok: true, queued: true, captured: Boolean(frame.screenshot) };
   }
 
   private async flushQueue() {
