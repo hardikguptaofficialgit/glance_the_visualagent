@@ -1,0 +1,32 @@
+{
+  "name": "visual-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Visual AI Browser Agent — semantic understanding of browser activity",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "packageManager": "pnpm@10.6.5",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "lint:fix": "turbo run lint:fix",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,yml,yaml,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,yml,yaml,css}\"",
+    "clean": "turbo run clean && rimraf node_modules .turbo",
+    "prepare": "husky || true"
+  },
+  "devDependencies": {
+    "husky": "9.1.7",
+    "prettier": "3.5.3",
+    "rimraf": "6.0.1",
+    "turbo": "2.5.0",
+    "typescript": "5.8.3"
+  }
+}

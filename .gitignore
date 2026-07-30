@@ -1,0 +1,92 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+.uv/
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Build outputs
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+coverage/
+.nyc_output/
+*.lcov
+chrome-extension/dist/
+packages/*/dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+secrets/
+.secrets/
+
+# IDE & editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs & runtime
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+celerybeat-schedule
+celerybeat.pid
+
+# OS & temp
+tmp/
+temp/
+*.tmp
+*.temp
+.cache/
+
+# Testing & artifacts
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Docker volumes / local data
+docker/data/
+*.sqlite
+*.sqlite3
+
+# Extension packaging
+*.crx
+*.pem
+web-ext-artifacts/
+
+# Generated
+*.generated.ts
+*.generated.py
+openapi.generated.json
