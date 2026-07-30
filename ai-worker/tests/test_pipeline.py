@@ -29,9 +29,8 @@ async def test_heuristic_classifies_github_pr() -> None:
 @pytest.mark.asyncio
 async def test_pipeline_end_to_end_without_groq_key() -> None:
     settings = WorkerSettings(GROQ_API_KEY="")
-    pipeline = build_pipeline(settings)
     memory = InMemoryEventWriter()
-    pipeline._memory = memory
+    pipeline = build_pipeline(settings, memory=memory)
 
     observation = ObservationInput(
         frame_ids=["obs_2"],

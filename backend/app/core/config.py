@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str = Field(
-        default="postgresql+asyncpg://postgres:postgres@localhost:5432/visual_agent",
+        default="postgresql+asyncpg://postgres:postgres@127.0.0.1:5434/visual_agent",
         alias="DATABASE_URL",
     )
     redis_url: str = Field(default="redis://localhost:6379/0", alias="REDIS_URL")

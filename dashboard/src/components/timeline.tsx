@@ -42,6 +42,7 @@ export function Timeline() {
   const query = useQuery({
     queryKey: ['events'],
     queryFn: fetchSemanticEvents,
+    refetchInterval: 3_000,
   });
 
   if (query.isLoading) {
@@ -51,35 +52,43 @@ export function Timeline() {
   if (query.isError) {
     return (
       <div className="border border-line bg-fill px-4 py-3 text-sm text-muted">
-        Unable to reach the API. Start the backend on{' '}
-        <span className="font-mono text-ink">localhost:8000</span> or review demo events below once
-        available.
+        Cannot reach the API at{' '}
+        <span className="font-mono text-ink">http://127.0.0.1:8000</span>. Keep the backend
+        running, then refresh.
       </div>
     );
   }
 
   const events = query.data ?? [];
 
-  if (events.length === 0) {
-    return (
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Timeline</h1>
-        <p className="mt-2 text-sm text-muted">
-          No semantic events yet. Enable the extension and grant consent to begin observation.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Timeline</h1>
-      <p className="mt-2 text-sm text-muted">Inferred activity, newest first.</p>
-      <div className="mt-8">
-        {events.map((event) => (
-          <EventRow key={event.id} event={event} />
-        ))}
-      </div>
+      <p className="mt-2 text-sm text-muted">
+        Live semantic activity from your browser. Updates every few seconds.
+      </p>
+
+      {events.length === 0 ? (
+        <ol className="mt-8 list-decimal space-y-3 pl-5 text-sm leading-relaxed text-muted">
+          <li>
+            Load the extension from{' '}
+            <span className="font-mono text-ink">chrome-extension/dist</span> in{' '}
+            <span className="font-mono text-ink">chrome://extensions</span>.
+          </li>
+          <li>Open the popup and turn on <span className="text-ink">Consent to monitor</span>.</li>
+          <li>
+            Browse real sites (GitHub PRs, Stack Overflow, Docs, etc.), then click{' '}
+            <span className="text-ink">Flush queue</span>.
+          </li>
+          <li>Events appear here after the AI worker classifies them.</li>
+        </ol>
+      ) : (
+        <div className="mt-8">
+          {events.map((event) => (
+            <EventRow key={event.id} event={event} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

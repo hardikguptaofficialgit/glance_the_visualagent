@@ -58,3 +58,33 @@ async def login(
 
     token = create_access_token(subject=str(user.id), settings=settings, claims={"role": user.role})
     return TokenResponse(accessToken=token)
+
+
+@router.post("/local-bootstrap", response_model=TokenResponse)
+async def local_bootstrap(
+    session: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+) -> TokenResponse:
+    """
+    Issue a token for the shared local development user.
+    Only available when APP_ENV=local so the dashboard can load without a login form.
+    """
+
+    if settings.app_env != "local":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="FORBIDDEN")
+
+    result = await session.execute(select(User).where(User.email == "local@visual-agent.dev"))
+    user = result.scalar_one_or_none()
+    if user is None:
+        user = User(
+            email="local@visual-agent.dev",
+            display_name="Local Dev",
+            role="owner",
+            password_hash=None,
+        )
+        session.add(user)
+        await session.commit()
+        await session.refresh(user)
+
+    token = create_access_token(subject=str(user.id), settings=settings, claims={"role": user.role})
+    return TokenResponse(accessToken=token)

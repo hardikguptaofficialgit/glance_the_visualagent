@@ -33,7 +33,7 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
 };
 
 export const DEFAULT_EXTENSION_CONFIG: Omit<ExtensionConfig, 'deviceId'> = {
-  apiBaseUrl: 'http://localhost:8000',
+  apiBaseUrl: 'http://127.0.0.1:8000',
   consentGranted: false,
   monitoringEnabled: false,
   allowIncognito: false,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
+from uuid import UUID
 
 from celery import Celery
 
@@ -30,9 +31,14 @@ celery.conf.update(
 
 @celery.task(name="ai.infer_observation")  # type: ignore[untyped-decorator]
 def infer_observation(payload: dict[str, Any]) -> dict[str, Any]:
-    """Celery entrypoint: run the multimodal pipeline for one observation batch."""
+    """Celery entrypoint: classify an observation and persist a semantic event."""
 
     raw_shot = payload.get("screenshot_b64")
+    user_raw = payload.get("user_id")
+    job_raw = payload.get("job_id")
+    user_id = UUID(str(user_raw)) if user_raw else None
+    job_id = UUID(str(job_raw)) if job_raw else None
+
     observation = ObservationInput(
         frame_ids=list(payload.get("frame_ids") or []),
         page_url=str(payload.get("page_url") or ""),
@@ -42,7 +48,7 @@ def infer_observation(payload: dict[str, Any]) -> dict[str, Any]:
         local_hints=dict(payload.get("local_hints") or {}),
         screenshot_b64=raw_shot if isinstance(raw_shot, str) else None,
     )
-    pipeline = build_pipeline()
+    pipeline = build_pipeline(user_id=user_id, job_id=job_id)
     result = asyncio.run(pipeline.run(observation))
     return {
         "event_id": result.event_id,

@@ -17,7 +17,7 @@ class WorkerSettings(BaseSettings):
         alias="CELERY_RESULT_BACKEND",
     )
     database_url: str = Field(
-        default="postgresql+asyncpg://postgres:postgres@localhost:5432/visual_agent",
+        default="postgresql+asyncpg://postgres:postgres@127.0.0.1:5434/visual_agent",
         alias="DATABASE_URL",
     )
     ai_provider_default: str = Field(default="groq", alias="AI_PROVIDER_DEFAULT")

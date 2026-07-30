@@ -11,7 +11,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import IngestAckResponse, IngestRejected, ProtocolEnvelope
+from app.core.logging import get_logger
 from app.db.models import InferenceJob, ObservationFrame, User
+from app.services.queue import enqueue_inference
+
+log = get_logger("ingest")
 
 
 class IngestService:
@@ -44,7 +48,7 @@ class IngestService:
         accepted: list[str] = []
         duplicates: list[str] = []
         rejected: list[IngestRejected] = []
-        new_frame_ids: list[str] = []
+        accepted_raw: list[dict[str, Any]] = []
 
         for raw in frames:
             if not isinstance(raw, dict):
@@ -61,7 +65,9 @@ class IngestService:
             if not frame_id:
                 rejected.append(
                     IngestRejected(
-                        id="unknown", code="VALIDATION_FAILED", message="frame.id required"
+                        id="unknown",
+                        code="VALIDATION_FAILED",
+                        message="frame.id required",
                     )
                 )
                 continue
@@ -70,7 +76,9 @@ class IngestService:
             if not isinstance(page, dict):
                 rejected.append(
                     IngestRejected(
-                        id=frame_id, code="VALIDATION_FAILED", message="frame.page required"
+                        id=frame_id,
+                        code="VALIDATION_FAILED",
+                        message="frame.page required",
                     )
                 )
                 continue
@@ -117,18 +125,50 @@ class IngestService:
                 continue
 
             accepted.append(frame_id)
-            new_frame_ids.append(frame_id)
+            accepted_raw.append(raw)
 
-        if new_frame_ids:
-            self._session.add(
-                InferenceJob(
-                    user_id=resolved_user_id,
-                    status="queued",
-                    observation_frame_ids=new_frame_ids,
-                )
+        job_id: UUID | None = None
+        if accepted_raw:
+            job = InferenceJob(
+                user_id=resolved_user_id,
+                status="queued",
+                observation_frame_ids=accepted,
             )
+            self._session.add(job)
+            await self._session.flush()
+            job_id = job.id
 
         await self._session.commit()
+
+        if job_id is not None and accepted_raw:
+            primary = accepted_raw[-1]
+            page = primary.get("page") if isinstance(primary.get("page"), dict) else {}
+            hints = primary.get("localHints") if isinstance(primary.get("localHints"), dict) else {}
+            signals: list[dict[str, Any]] = []
+            for frame in accepted_raw:
+                frame_signals = frame.get("signals")
+                if isinstance(frame_signals, list):
+                    signals.extend(
+                        [s for s in frame_signals if isinstance(s, dict)]
+                    )
+
+            task_id = enqueue_inference(
+                {
+                    "user_id": str(resolved_user_id),
+                    "job_id": str(job_id),
+                    "frame_ids": accepted,
+                    "page_url": str(page.get("url", "")),
+                    "page_title": str(page.get("title", "")),
+                    "page_origin": str(page.get("origin", "")),
+                    "signals": signals,
+                    "local_hints": hints,
+                }
+            )
+            if task_id:
+                log.info("inference_enqueued", job_id=str(job_id), task_id=task_id)
+            else:
+                log.warning("inference_enqueue_failed", job_id=str(job_id))
+
         return IngestAckResponse(
             acceptedIds=accepted,
             duplicateIds=duplicates,
