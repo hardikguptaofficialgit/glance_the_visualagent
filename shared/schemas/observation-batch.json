@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://visual-agent.dev/schemas/observation-batch.json",
+  "title": "ObservationBatch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["frames"],
+  "properties": {
+    "frames": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/ObservationFrame" }
+    }
+  },
+  "$defs": {
+    "ObservationFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "observedAt", "tabId", "page", "signals"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "tabId": { "type": "integer", "minimum": 0 },
+        "page": { "$ref": "page-context.json" },
+        "signals": {
+          "type": "array",
+          "maxItems": 500,
+          "items": { "$ref": "#/$defs/Signal" }
+        },
+        "screenshot": { "$ref": "#/$defs/ScreenshotRef" },
+        "localHints": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "likelyActivity": { "type": "string", "maxLength": 128 },
+            "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "Signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "occurredAt", "tabId", "page", "data"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "mouse",
+            "keyboard",
+            "scroll",
+            "clipboard",
+            "selection",
+            "focus",
+            "blur",
+            "navigation",
+            "dom_mutation",
+            "performance",
+            "intersection",
+            "visibility",
+            "download",
+            "upload",
+            "media",
+            "fullscreen",
+            "window_focus",
+            "tab_change",
+            "history",
+            "resource_timing",
+            "network_timing",
+            "browser_idle"
+          ]
+        },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "tabId": { "type": "integer", "minimum": 0 },
+        "frameId": { "type": "integer", "minimum": 0 },
+        "page": { "$ref": "page-context.json" },
+        "data": { "type": "object" }
+      }
+    },
+    "ScreenshotRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "captureId",
+        "trigger",
+        "capturedAt",
+        "width",
+        "height",
+        "mimeType",
+        "byteLength",
+        "perceptualHash"
+      ],
+      "properties": {
+        "captureId": { "type": "string", "minLength": 1 },
+        "trigger": {
+          "type": "string",
+          "enum": [
+            "url_change",
+            "large_dom_change",
+            "user_click",
+            "long_idle",
+            "manual",
+            "page_transition",
+            "form_submit",
+            "ai_confidence_drop",
+            "periodic_heartbeat"
+          ]
+        },
+        "capturedAt": { "type": "string", "format": "date-time" },
+        "width": { "type": "integer", "exclusiveMinimum": 0 },
+        "height": { "type": "integer", "exclusiveMinimum": 0 },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/webp", "image/jpeg", "image/png"]
+        },
+        "byteLength": { "type": "integer", "minimum": 0 },
+        "perceptualHash": { "type": "string", "minLength": 1 },
+        "storageKey": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

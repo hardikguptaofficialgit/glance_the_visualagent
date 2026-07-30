@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://visual-agent.dev/schemas/semantic-event.json",
+  "title": "SemanticEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "type",
+    "title",
+    "summary",
+    "startedAt",
+    "confidence",
+    "entities",
+    "sourceObservationIds",
+    "provider"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "type": {
+      "type": "string",
+      "enum": [
+        "started_coding",
+        "opened_repository",
+        "watching_tutorial",
+        "reading_docs",
+        "writing_report",
+        "shopping",
+        "debugging",
+        "researching",
+        "meeting_started",
+        "meeting_ended",
+        "searching_stack_overflow",
+        "reviewing_pull_request",
+        "reading_email",
+        "writing_email",
+        "using_chat_assistant",
+        "designing_in_figma",
+        "browsing_linkedin",
+        "solving_leetcode",
+        "filling_form",
+        "navigating",
+        "idle",
+        "unknown_activity"
+      ]
+    },
+    "title": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "summary": { "type": "string", "maxLength": 4000 },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "endedAt": { "type": "string", "format": "date-time" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "page": { "$ref": "page-context.json" },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "name"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "person",
+              "organization",
+              "repository",
+              "document",
+              "product",
+              "topic",
+              "other"
+            ]
+          },
+          "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "url": { "type": "string", "format": "uri" },
+          "externalId": { "type": "string", "maxLength": 512 }
+        }
+      }
+    },
+    "sourceObservationIds": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "model"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 }
+      }
+    },
+    "metadata": { "type": "object" }
+  }
+}
